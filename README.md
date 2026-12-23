@@ -28,7 +28,8 @@ datos públicos.
 | `manual.html` | **Manual del usuario**: 17 secciones con capturas, pasos, tablas, glosario y solución de problemas. Sin JavaScript y con estilos de impresión. |
 
 Flujo: landing → crear cuenta (14 días de prueba) → panel → al vencer, muro de
-planes → activar → panel. «Salir» cierra la sesión y vuelve al acceso.
+planes → solicitar → aprobación del master → panel. La cuenta del autor es
+master ilimitada. «Salir» cierra la sesión y vuelve al acceso.
 
 ## 2. Qué hace el panel
 
@@ -132,10 +133,18 @@ contexto, no una variable del cálculo.
 | Planes | Prueba 14 días · Básico US$ 19/30 d · Pro US$ 49/30 d |
 | Vencimiento | El panel se bloquea con el muro de planes; los datos no se tocan |
 | Activación | **Simulada**: no hay pasarela de pago conectada (se avisa en pantalla) |
+| Aprobación | Las cuentas normales **solicitan** el plan; el master lo aprueba o rechaza desde «Solicitudes» |
+| Autor/master | La cuenta del autor tiene acceso **ilimitado**: nunca vence ni necesita plan |
 | Alcance | La cuenta vive en **este navegador**; no hay servidor ni sincronización |
 
 El muro también ofrece «Cerrar sesión» y explica que, al conectar una pasarela,
-esa misma pantalla sirve para cobrar.
+esa misma pantalla sirve para cobrar. La cuenta del autor se reconoce por la
+constante `CUENTAS_AUTOR`; las demás cuentas normales no pueden activar un plan
+directamente. Al abrir el muro ven un botón «Solicitar» y, cuando el master inicia
+sesión en el mismo navegador, ve la solicitud en su botón «Solicitudes». Desde
+allí la aprueba o la rechaza. La aprobación es local a las cuentas de ese
+navegador; para clientes en otros equipos habrá que conectar la Central de
+Suscripciones o un backend equivalente.
 
 ## 6. Diferencias con el app original
 
@@ -202,7 +211,7 @@ node build.mjs
 
 ```powershell
 node build.mjs
-node auditoria/auditar-predictor.mjs   # 190/190
+node auditoria/auditar-predictor.mjs   # 194/194
 node auditoria/auditar-paginas.mjs     # 21/21
 node auditoria/auditar-automatico.mjs  # 40/40 (sin navegador)
 node auditoria/humo-navegador.mjs      # 28/28 en Chrome real
@@ -290,4 +299,34 @@ el producto. Se regenera con los scripts de `videos-instagram/fuente/` (Chrome,
 Node 24 y Python con Pillow/numpy; no hace falta ffmpeg) y se verifica desde
 `videos-instagram/fuente/` con `node verificar-videos.mjs` (3/3) y
 `python verificar-carruseles.py` (21 slides, 3 hojas, 3 portadas).
+
+## 13. Radar de Telegram (24/7)
+
+El flujo [`.github/workflows/telegram.yml`](.github/workflows/telegram.yml)
+corre en GitHub Actions (cada 15 minutos y también a mano) sin depender de que el
+navegador o el PC estén encendidos. El script
+[`automatizacion/telegram_radar.mjs`](automatizacion/telegram_radar.mjs) calcula:
+
+- la **predicción de Predictor Cripto** con los mismos módulos de `src/panel.js`
+  y datos públicos de Binance (por defecto `BTC/USDT`, `15m`, estrategia de
+  Bandas de Bollinger + RSI);
+- las **lecturas de Botsito y las señales** de todos los bots habilitados de
+  `Predictor-Automatico`, consultando su CLI en modo solo lectura. Como GitHub
+  Actions está en una región que Binance restringe, esas consultas usan copias
+  temporales de los bots apuntando al origen público
+  `https://data-api.binance.vision`; no se modifican los archivos del repo.
+
+Envía un resumen al chat privado de Telegram configurado. Los secretos viven en
+GitHub Actions como `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`; nunca se escriben
+en el repositorio. Para probar sin enviar:
+
+```powershell
+$env:DRY_RUN = '1'
+$env:PREDICTOR_AUTOMATICO_DIR = '..\predictor-automatico'
+node automatizacion\telegram_radar.mjs
+```
+
+El botón «Enviar a Telegram» del panel sigue siendo un enlace de compartir
+manual; el radar automático es independiente. Los mensajes son informativos y no
+son asesoría financiera ni promesa de rendimiento.
 
